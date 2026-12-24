@@ -12,7 +12,7 @@ const CategoryDropdown: React.FC<CategoryDropdownProps> = ({ categories }) => {
     const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 })
     const buttonRef = useRef<HTMLLIElement>(null)
 
-    const closeTimeoutRef = useRef<ReturnType<typeof setTimeout>>()
+    const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
     const formatSlug = (text: string) => text.toLowerCase().replace(/\s+/g, '-')
 

@@ -49,7 +49,7 @@ const AdminPanel = () => {
         return matchesSearch && matchesCategory
     })
 
-    if (loading || fetching)
+    if (loading || fetching || categoriesLoading)
         return (
             <div className="min-h-screen flex items-center justify-center">
                 <p className="text-gray-500">Cargando...</p>
@@ -192,6 +192,7 @@ const AdminPanel = () => {
             {(view === 'create' || view === 'edit') && (
                 <ProductForm
                     product={selected}
+                    categories={categories}
                     onSave={async () => {
                         const updated = await productService.getAll()
                         setProducts(updated)
@@ -290,7 +291,15 @@ const ProductTable = ({
 
 // ─── Create/Edit form ──────────────────────────────────────────────────
 
-const ProductForm = ({ product, onSave }: { product: Product | null; onSave: () => void }) => {
+const ProductForm = ({
+    product,
+    categories,
+    onSave,
+}: {
+    product: Product | null
+    categories: CategoryMenu[]
+    onSave: () => void
+}) => {
     const isEdit = !!product
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)

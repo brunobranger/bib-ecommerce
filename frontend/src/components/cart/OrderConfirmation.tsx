@@ -11,10 +11,6 @@ interface OrderConfirmationProps {
 }
 
 const successMessages: Record<PaymentMethodId, { title: string; body: string }> = {
-    cash: {
-        title: '¡Pedido recibido!',
-        body: 'Te enviamos los datos para completar el pago. Cuando se confirme, procesaremos tu pedido.',
-    },
     bank_deposit: {
         title: '¡Pedido recibido! Esperando transferencia',
         body: 'Realizá la transferencia con los datos bancarios indicados. Tu pedido queda reservado y se procesará cuando confirmemos el pago (luego la transferencia pasará a revisión).',
@@ -30,10 +26,6 @@ const successMessages: Record<PaymentMethodId, { title: string; body: string }> 
 }
 
 const pendingMessages: Record<PaymentMethodId, { title: string; body: string }> = {
-    cash: {
-        title: 'Esperando pago',
-        body: 'Tu pedido fue creado y está esperando el pago. Se procesará cuando se confirme.',
-    },
     bank_deposit: {
         title: 'Esperando transferencia',
         body: 'Tu pedido fue creado y está esperando la transferencia. Cuando envíes el comprobante, pasará a revisión.',
@@ -49,10 +41,6 @@ const pendingMessages: Record<PaymentMethodId, { title: string; body: string }> 
 }
 
 const errorMessages: Record<PaymentMethodId, { title: string; body: string }> = {
-    cash: {
-        title: 'Hubo un problema',
-        body: 'No pudimos procesar tu pedido. Por favor, intentá nuevamente o contactanos para ayuda.',
-    },
     bank_deposit: {
         title: 'Hubo un problema',
         body: 'No pudimos procesar tu pedido. Por favor, intentá nuevamente o contactanos para ayuda.',

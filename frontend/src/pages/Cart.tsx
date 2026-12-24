@@ -258,7 +258,7 @@ const CartScreen = () => {
                 carrier: selectedCarrier ?? undefined,
                 shippingCost: shippingCost ?? 0,
                 deliveryAddress:
-                    shippingOption === 'delivery' ? userAddress : undefined,
+                    shippingOption === 'delivery' ? (userAddress ?? undefined) : undefined,
                 paymentMethod: selectedPayment!,
                 subtotal,
                 total,

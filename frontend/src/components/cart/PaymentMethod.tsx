@@ -9,13 +9,6 @@ interface PaymentMethodProps {
     onSelect: (id: PaymentMethodId) => void
 }
 
-const paymentLabels: Record<PaymentMethodId, string> = {
-    cash: 'Efectivo / Transferencia',
-    bank_deposit: 'Transferencia / Depósito bancario',
-    credit_card: 'Tarjeta de crédito (no disponible)',
-    mercado_pago: 'Mercado Pago',
-}
-
 const PaymentMethod = ({ selected, onSelect }: PaymentMethodProps) => {
     const [methods, setMethods] = useState<Array<{ id: string; label: string; description: string }>>(
         []

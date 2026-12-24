@@ -1,3 +1,5 @@
+import type { PaymentMethod } from '../types/paymentMethod'
+
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api'
 
 export const configService = {
@@ -16,7 +18,7 @@ export const configService = {
     getPaymentMethods: async () => {
         const res = await fetch(`${API_URL}/payment-methods`)
         if (!res.ok) throw new Error('Error obteniendo métodos de pago')
-        return res.json() as Promise<Array<{ id: string; label: string; description: string }>>
+        return res.json() as Promise<PaymentMethod[]>
     },
 
     getBankDetails: async () => {

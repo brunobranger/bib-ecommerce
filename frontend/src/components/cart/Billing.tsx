@@ -4,7 +4,6 @@ import type { Carrier } from '../../types/carrier'
 import { configService } from '../../services/configService'
 
 const paymentLabels: Record<PaymentMethodId, string> = {
-    cash: 'Efectivo / Transferencia',
     bank_deposit: 'Transferencia / Depósito bancario',
     credit_card: 'Tarjeta de crédito (no disponible)',
     mercado_pago: 'Mercado Pago',
@@ -167,13 +166,6 @@ const Billing = ({
                     </div>
                 )}
 
-                {/* Info para efectivo/transferencia */}
-                {paymentMethod === 'cash' && (
-                    <p className="text-xs text-gray-400">
-                        Te enviaremos los datos para la transferencia o el código de pago por
-                        Rapipago al confirmar el pedido.
-                    </p>
-                )}
             </section>
 
             {/* Total */}

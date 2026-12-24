@@ -1,3 +1,5 @@
+import { configService } from '../services/configService'
+
 export interface Installment {
     id: string
     label: string
