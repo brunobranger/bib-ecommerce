@@ -35,8 +35,8 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     const [loading, setLoading] = useState(false)
     const { isAuthenticated } = useAuth()
 
-    // Cuando el usuario se loguea, cargamos su carrito del backend
-    // y mergeamos con lo que ya tenía en el carrito local antes de loguearse
+    // When the user logs in, load their cart from the backend
+    // and merge it with what they had in the local cart before logging in
     useEffect(() => {
         if (!isAuthenticated) return
 
@@ -55,19 +55,19 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
                     await cartService.addItem(item.id, item.quantity)
                 }
 
-                // Volvemos a traer el carrito ya mergeado
+                // Fetch the merged cart again
                 const merged = await cartService.getCart()
                 setCartItems((merged.items ?? []).map(normalizeCartItem))
             })
             .catch(() => {
-                // Si falla el fetch, dejamos el carrito local como estaba
+                // If fetch fails, keep the local cart as is
             })
             .finally(() => setLoading(false))
     }, [isAuthenticated])
 
     const addToCart = async (product: Product): Promise<void> => {
         if (isAuthenticated) {
-            // Usuario logueado — sincronizamos con el backend
+            // Logged-in user — sync with the backend
             try {
                 const cart = await cartService.addItem(product.id)
                 setCartItems((cart.items ?? []).map(normalizeCartItem))
@@ -75,7 +75,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
                 console.error('Error agregando al carrito:', error)
             }
         } else {
-            // Usuario no logueado — solo local
+            // Not logged in — local only
             setCartItems(prev => {
                 const existing = prev.find(item => item.id === product.id)
                 if (existing) {

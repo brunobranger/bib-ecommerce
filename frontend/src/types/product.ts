@@ -1,7 +1,7 @@
 import type { MainCategoryName, SubcategoryName } from './category'
 import type { AllProductSpecs } from './specs'
-// Definimos Product con un genérico T para que acepte cualquier tipo de specs, segun el producto que sea
-// (esto sirve para la ficha tecnica del producto)
+// We define Product with a generic T to accept any type of specs, according to the product
+// (this is for the product technical sheet)
 export type Product<T = AllProductSpecs> = {
     id: string
     slug: string

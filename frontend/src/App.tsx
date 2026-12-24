@@ -12,11 +12,11 @@ import { useAuth } from './context/AuthContext'
 
 import AdminPanel from './pages/AdminPanel'
 
-// Componente para proteger la ruta /perfil
+// Component to protect the route /perfil
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     const { isAuthenticated, loading } = useAuth()
 
-    if (loading) return null // Evita parpadeos mientras carga el localStorage
+    if (loading) return null // Avoid flickers while loading localStorage
     return isAuthenticated ? children : <Navigate to="/ingresar" replace />
 }
 

@@ -19,7 +19,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, setUser] = useState<User | null>(null)
     const [loading, setLoading] = useState(true)
 
-    // Al cargar la app, validamos el token guardado contra el backend
+    // On app load, validate the stored token against the backend
     useEffect(() => {
         const token = localStorage.getItem('app_token')
         if (!token) {
@@ -39,7 +39,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         try {
             const { token } = await authService.login(email, password)
             localStorage.setItem('app_token', token)
-            // Traemos el usuario completo desde /me
+            // Fetch the full user from /me
             const freshUser = await authService.me(token)
             setUser(freshUser)
         } catch (error) {
@@ -54,7 +54,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         try {
             const { token } = await authService.register(fullName, email, password)
             localStorage.setItem('app_token', token)
-            // Igual que en login, traemos el usuario completo desde /me
+            // Same as login, fetch the full user from /me
             const freshUser = await authService.me(token)
             setUser(freshUser)
         } catch (error) {

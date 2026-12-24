@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { productService } from '../services/productService'
-import ProductDetails from '../components/ProductDetails'
+import ProductDetails from '../components/product/ProductDetails'
 import type { Product } from '../types/product'
 
 const ProductDetailsPage = () => {

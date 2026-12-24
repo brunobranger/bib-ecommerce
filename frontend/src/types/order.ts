@@ -1,20 +1,28 @@
 import type { CartItem } from './cart'
 import type { PaymentMethodId } from './paymentMethod'
 
-export type OrderStatus = 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled'
+export type OrderStatus =
+    | 'pending'
+    | 'pending_payment'
+    | 'awaiting_transfer'
+    | 'transfer_submitted'
+    | 'confirmed'
+    | 'shipped'
+    | 'delivered'
+    | 'cancelled'
 
 export interface Order {
-    id?: string // Generado por DB (MongoDB)
+    id?: string // Generado por DB
     userId: string // Referencia al ID del AuthContext
     createdAt: Date
     status: OrderStatus
 
-    // Datos del Carrito
+    // Cart Data
     items: CartItem[]
     subtotal: number // Suma de precios normales
-    total: number // Suma final (con recargos/envío)
+    total: number // Total (with surcharges/shipping)
 
-    // Logística y Pago
+    // Logistics and Payment
     shipping: {
         carrierId: string // Relación con Carrier.id
         price: number
@@ -29,6 +37,6 @@ export interface Order {
     payment: {
         methodId: PaymentMethodId
         installments?: number
-        surcharge?: number // El recargo de tarjeta
+        surcharge?: number // Card surcharge
     }
 }

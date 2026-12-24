@@ -1,28 +1,36 @@
-import mongoose from 'mongoose'
 import dotenv from 'dotenv'
-import User from '../models/User'
-import path from 'path'
+import path from 'node:path'
+import { closeDB, connectDB, query } from '../db'
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') })
 
-const makeAdmin = async () => {
+const makeAdmin = async (): Promise<void> => {
     const email = process.argv[2]
     if (!email) {
-        console.error('Uso: ts-node src/scripts/makeAdmin.ts <email>')
-        process.exit(1)
+        console.error('Uso: npm run make-admin -- <email>')
+        process.exitCode = 1
+        return
     }
 
-    await mongoose.connect(process.env.MONGO_URI!)
-
-    const user = await User.findOneAndUpdate({ email }, { role: 'admin' }, { new: true })
-
-    if (!user) {
-        console.error('Usuario no encontrado:', email)
-        process.exit(1)
+    try {
+        await connectDB()
+        const result = await query(
+            'UPDATE users SET role = $1, updated_at = NOW() WHERE email = $2 RETURNING full_name, email',
+            ['admin', email],
+        )
+        const user = result.rows[0]
+        if (!user) {
+            console.error('User not found:', email)
+            process.exitCode = 1
+            return
+        }
+        console.log(`${user.full_name} (${user.email}) ahora es admin`)
+    } catch (error) {
+        console.error('Error updating role:', error)
+        process.exitCode = 1
+    } finally {
+        await closeDB()
     }
-
-    console.log(`✅ ${user.fullName} (${user.email}) ahora es admin`)
-    await mongoose.disconnect()
 }
 
-makeAdmin()
+void makeAdmin()

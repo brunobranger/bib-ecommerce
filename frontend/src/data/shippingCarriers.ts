@@ -1,7 +1,7 @@
 import type { Carrier } from '../types/carrier'
+import { configService } from '../services/configService'
 
-// Hardcodeados por ahora, a futuro vendrian de una API
-export const shippingCarriers: Carrier[] = [
-    { id: 'oca', name: 'OCA', price: 4956 },
-    { id: 'andreani', name: 'Andreani', price: 5100 },
-]
+export const fetchShippingCarriers = async (): Promise<Carrier[]> => {
+    const carriers = await configService.getShippingCarriers()
+    return carriers.map(c => ({ id: c.id, name: c.name, price: c.price }))
+}
