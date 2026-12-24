@@ -37,7 +37,7 @@ const STEP_ORDER: Record<Step, number> = {
 }
 
 const CartScreen = () => {
-    const { cartItems, clearCart } = useCart()
+    const { cartItems, clearCart, refreshCart } = useCart()
     const { isAuthenticated, user } = useAuth()
     const navigate = useNavigate()
 
@@ -177,6 +177,13 @@ const CartScreen = () => {
             return
         }
     }, [step, isEmpty, shippingOption, selectedPayment, orderSuccess, isCheckingPayment, mpResult])
+
+    // Refrescar el carrito al entrar al step 'cart' (volver desde shipping/payment)
+    useEffect(() => {
+        if (step === 'cart') {
+            refreshCart()
+        }
+    }, [step, refreshCart])
 
     const shippingCost =
         shippingOption === 'delivery'

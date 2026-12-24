@@ -10,6 +10,7 @@ export interface CartContextType {
     removeItem: (id: string) => Promise<void>
     updateQuantity: (id: string, action: 'inc' | 'dec') => Promise<void>
     clearCart: () => Promise<void>
+    refreshCart: () => Promise<void>
     loading: boolean
 }
 
@@ -34,6 +35,27 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
     const [cartItems, setCartItems] = useState<CartItem[]>([])
     const [loading, setLoading] = useState(false)
     const { isAuthenticated } = useAuth()
+
+    // Refresca el carrito desde el backend (usuarios autenticados)
+    // o fuerza una re-evaluación del estado local (usuarios no autenticados)
+    const refreshCart = async (): Promise<void> => {
+        if (!isAuthenticated) {
+            // Usuario no autenticado — solo forzar re-render del estado local
+            setCartItems(prev => [...prev])
+            return
+        }
+
+        setLoading(true)
+        try {
+            const serverCart = await cartService.getCart()
+            const serverItems: CartItem[] = (serverCart.items ?? []).map(normalizeCartItem)
+            setCartItems(serverItems)
+        } catch {
+            // Si falla, mantener el estado local
+        } finally {
+            setLoading(false)
+        }
+    }
 
     // When the user logs in, load their cart from the backend
     // and merge it with what they had in the local cart before logging in
@@ -135,7 +157,15 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
     return (
         <CartContext.Provider
-            value={{ cartItems, addToCart, removeItem, updateQuantity, clearCart, loading }}
+            value={{
+                cartItems,
+                addToCart,
+                removeItem,
+                updateQuantity,
+                clearCart,
+                refreshCart,
+                loading,
+            }}
         >
             {children}
         </CartContext.Provider>

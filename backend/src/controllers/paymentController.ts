@@ -254,15 +254,44 @@ export const createPaymentOrder = async (req: AuthRequest, res: Response): Promi
             return
         }
 
-        const itemsResult = await query(
-            `SELECT name, price, quantity FROM order_items
-             WHERE order_id = $1 ORDER BY id`,
-            [order.id],
-        )
-        const items = itemsResult.rows.map(item => ({
-            title: String(item.name),
-            quantity: Number(item.quantity),
-            unit_price: Number(item.price).toFixed(2),
+        // Verificar que el stock sigue disponible para todos los productos de la orden
+        // Usamos transacción con FOR UPDATE para evitar race conditions
+        const stockCheck = await withTransaction(async client => {
+            const itemsResult = await client.query(
+                `SELECT oi.name, oi.price, oi.quantity, oi.product_id
+                 FROM order_items oi
+                 WHERE oi.order_id = $1 ORDER BY oi.id`,
+                [order.id],
+            )
+            const items = itemsResult.rows.map(item => ({
+                name: String(item.name),
+                price: Number(item.price),
+                quantity: Number(item.quantity),
+                product_id: String(item.product_id),
+            }))
+
+            // Verificar stock de cada producto
+            for (const item of items) {
+                const productResult = await client.query(
+                    `SELECT stock FROM products WHERE id = $1 FOR UPDATE`,
+                    [item.product_id],
+                )
+                const product = productResult.rows[0]
+                if (!product) {
+                    throw new Error(`Producto no encontrado: ${item.name}`)
+                }
+                if (Number(product.stock) < item.quantity) {
+                    throw new Error(`Stock insuficiente para: ${item.name} (disponible: ${product.stock}, solicitado: ${item.quantity})`)
+                }
+            }
+
+            return items
+        })
+
+        const items = stockCheck.map(item => ({
+            title: item.name,
+            quantity: item.quantity,
+            unit_price: item.price.toFixed(2),
         }))
         if (Number(order.shipping_cost) > 0) {
             items.push({
