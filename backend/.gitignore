@@ -4,4 +4,3 @@ dist
 coverage/
 .vscode/
 *.log
-src/images/cg/
