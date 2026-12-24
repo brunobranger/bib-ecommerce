@@ -51,6 +51,7 @@ const CartScreen = () => {
     const [paymentPending, setPaymentPending] = useState(false)
     const [paymentErrorMessage, setPaymentErrorMessage] = useState('')
     const [paymentRetryUnavailable, setPaymentRetryUnavailable] = useState(false)
+    const [isCheckingPayment, setIsCheckingPayment] = useState(false)
     const [orderNumber, setOrderNumber] = useState('')
     const [carriers, setCarriers] = useState<Array<{ id: string; name: string; price: number }>>(
         []
