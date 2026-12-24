@@ -1,6 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react'
 import type { CategoryMenu, MainCategoryName } from '../../types/category'
 import { Link } from 'react-router'
+import {
+    translateCategory,
+    translateSubcategory,
+} from '../../types/categoryMap'
 
 interface CategoryDropdownProps {
     categories: readonly CategoryMenu[]
@@ -96,7 +100,7 @@ const CategoryDropdown: React.FC<CategoryDropdownProps> = ({ categories }) => {
                             >
                                 <div className="flex items-center justify-between">
                                     <span className="text-sm font-semibold text-white group-hover:text-blue-400 transition-colors">
-                                        {category.name}
+                                        {translateCategory(category.name)}
                                     </span>
                                     {category.items.length > 0 && (
                                         <svg
@@ -128,7 +132,7 @@ const CategoryDropdown: React.FC<CategoryDropdownProps> = ({ categories }) => {
                                             to={`/category/${formatSlug(category.name)}/${formatSlug(item)}`}
                                             className="block px-5 py-2.5 text-sm text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors border-b border-zinc-800/30 last:border-b-0"
                                         >
-                                            {item}
+                                            {translateSubcategory(item)}
                                         </Link>
                                     ))}
                                 </div>
