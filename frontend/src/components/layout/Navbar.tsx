@@ -46,9 +46,11 @@ const Navbar = () => {
                     <div className="flex items-center justify-between py-4 gap-x-6 md:gap-x-10">
                         <div className="shrink-0 cursor-pointer group">
                             <Link to="/" className="flex items-center gap-x-2">
-                                <div className="w-10 h-10 bg-linear-to-br from-blue-600 to-blue-500 rounded-lg flex items-center justify-center font-black text-xl transform group-hover:scale-105 transition-transform duration-300">
-                                    B
-                                </div>
+                                <img
+                                    src="/web-logo.webp"
+                                    alt="BiB - Hardware Store"
+                                    className="w-10 h-10 rounded-lg object-cover transform group-hover:scale-105 transition-transform duration-300"
+                                />
                                 <div className="flex flex-col leading-none">
                                     <span className="text-xl font-black tracking-tighter bg-linear-to-r from-white to-zinc-400 bg-clip-text text-transparent">
                                         BiB
@@ -73,9 +75,11 @@ const Navbar = () => {
                     {/* Logo */}
                     <div className="shrink-0 cursor-pointer group">
                         <Link to="/" className="flex items-center gap-x-2">
-                            <div className="w-10 h-10 bg-linear-to-br from-blue-600 to-blue-500 rounded-lg flex items-center justify-center font-black text-xl transform group-hover:scale-105 transition-transform duration-300">
-                                B
-                            </div>
+                            <img
+                                src="/web-logo.webp"
+                                alt="BiB - Hardware Store"
+                                className="w-10 h-10 rounded-lg object-cover transform group-hover:scale-105 transition-transform duration-300"
+                            />
                             <div className="flex flex-col leading-none">
                                 <span className="text-xl font-black tracking-tighter bg-linear-to-r from-white to-zinc-400 bg-clip-text text-transparent">
                                     BiB
