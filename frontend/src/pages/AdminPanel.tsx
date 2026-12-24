@@ -4,10 +4,6 @@ import { useNavigate } from 'react-router'
 import { productService } from '../services/productService'
 import type { Product } from '../types/product'
 import { fetchCategories, type CategoryMenu } from '../types/category'
-import {
-    translateCategory,
-    translateSubcategory,
-} from '../types/categoryMap'
 import SpecsForm from '../components/admin/SpecsForm'
 
 const AdminPanel = () => {
@@ -140,7 +136,7 @@ const AdminPanel = () => {
                                     <option value="">Todas las categorías</option>
                                     {categories.map(c => (
                                         <option key={c.name} value={c.name}>
-                                            {translateCategory(c.name)}
+                                            {c.name}
                                         </option>
                                     ))}
                                 </select>
@@ -249,9 +245,7 @@ const ProductTable = ({
                                 </span>
                             </div>
                         </td>
-                        <td className="px-4 py-3 text-gray-500">
-                            {translateSubcategory(p.subcategory) ?? translateCategory(p.category)}
-                        </td>
+                        <td className="px-4 py-3 text-gray-500">{p.subcategory ?? p.category}</td>
                         <td className="px-4 py-3 font-bold">${p.price.toLocaleString()}</td>
                         <td className="px-4 py-3 text-center">
                             <input
@@ -389,7 +383,7 @@ const ProductForm = ({ product, onSave }: { product: Product | null; onSave: () 
                         <option value="">Seleccioná una categoría</option>
                         {categories.map(c => (
                             <option key={c.name} value={c.name}>
-                                {translateCategory(c.name)}
+                                {c.name}
                             </option>
                         ))}
                     </select>
@@ -409,7 +403,7 @@ const ProductForm = ({ product, onSave }: { product: Product | null; onSave: () 
                         <option value="">Sin subcategoría</option>
                         {currentCategory?.items.map(item => (
                             <option key={item} value={item}>
-                                {translateSubcategory(item)}
+                                {item}
                             </option>
                         ))}
                     </select>

@@ -2,7 +2,6 @@ import React from 'react'
 import CategoryDropdown from './CategoryDropdown'
 import type { CategoryMenu, MainCategoryName } from '../../types/category'
 import { Link } from 'react-router'
-import { translateCategory } from '../../types/categoryMap'
 
 interface SubcategoriesProps {
     categories: readonly CategoryMenu[]
@@ -26,7 +25,7 @@ const Subcategories: React.FC<SubcategoriesProps> = ({ categories, mainCategorie
                             <span
                                 className={`relative z-10 ${category === 'Outlet' ? 'bg-linear-to-r from-blue-500 to-blue-400 bg-clip-text text-transparent font-extrabold' : ''}`}
                             >
-                                {translateCategory(category)}
+                                {category}
                             </span>
                         </Link>
                         <span

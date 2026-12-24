@@ -4,10 +4,6 @@ import ProductCard from './ProductCard'
 import type { Product } from '../../types/product'
 import type { CategoryMenu } from '../../types/category'
 import { fetchCategories } from '../../types/category'
-import {
-    translateCategory,
-    translateSubcategory,
-} from '../../types/categoryMap'
 import CustomDropdown from '../common/CustomDropdown'
 import { Link } from 'react-router'
 import { productService } from '../../services/productService'
@@ -45,7 +41,7 @@ const CategorySidebar = ({ categories }: { categories: CategoryMenu[] }) => {
                                 to={`/category/${slug}`}
                                 className="text-sm font-black uppercase tracking-widest text-gray-900 hover:text-cyan-600 transition-colors cursor-pointer block py-1.5 flex-1"
                             >
-                                {translateCategory(category.name)}
+                                {category.name}
                             </Link>
                             {hasItems && (
                                 <button
@@ -78,7 +74,7 @@ const CategorySidebar = ({ categories }: { categories: CategoryMenu[] }) => {
                                             to={`/category/${slug}/${formatSlug(subItem)}`}
                                             className="text-xs text-gray-500 hover:text-cyan-600 transition-colors py-1 block"
                                         >
-                                            {translateSubcategory(subItem)}
+                                            {subItem}
                                         </Link>
                                     </li>
                                 ))}
@@ -160,9 +156,9 @@ const ProductsSection = () => {
     const pageTitle = searchQuery
         ? `Resultados: ${searchQuery}`
         : currentSubcategory
-          ? translateSubcategory(currentSubcategory)
+          ? currentSubcategory
           : currentCategory
-            ? translateCategory(currentCategory.name)
+            ? currentCategory.name
             : 'Productos'
 
     if (categoriesLoading) {
@@ -191,13 +187,13 @@ const ProductsSection = () => {
                                         to={`/category/${activeSlug}`}
                                         className="hover:text-cyan-600 transition-colors"
                                     >
-                                        {translateCategory(currentCategory.name)}
+                                        {currentCategory.name}
                                     </Link>
                                     {currentSubcategory && (
                                         <>
                                             {' / '}
                                             <span className="text-cyan-600">
-                                                {translateSubcategory(currentSubcategory)}
+                                                {currentSubcategory}
                                             </span>
                                         </>
                                     )}
@@ -222,7 +218,7 @@ const ProductsSection = () => {
                             {activeSlug && currentCategory ? (
                                 <>
                                     <li className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">
-                                        Filtros de {translateCategory(currentCategory.name)}
+                                        Filtros de {currentCategory.name}
                                     </li>
                                     <li>
                                         <Link
@@ -249,7 +245,7 @@ const ProductsSection = () => {
                                                             : 'text-gray-600 hover:text-cyan-600'
                                                     }`}
                                                 >
-                                                    {translateSubcategory(subItem)}
+                                                    {subItem}
                                                 </Link>
                                             </li>
                                         )
