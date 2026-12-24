@@ -634,7 +634,7 @@ const UserProfile = () => {
 
     const handleLogout = (): void => {
         logout()
-        navigate('/ingresar')
+        navigate('/login')
     }
 
     if (!user) return null

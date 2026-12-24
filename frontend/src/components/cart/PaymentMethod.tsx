@@ -50,73 +50,78 @@ const PaymentMethod = ({ selected, onSelect }: PaymentMethodProps) => {
         )
     }
 
+    const renderMethod = (method: { id: string; label: string; description: string }) => {
+        const isSelected = selected === method.id
+        return (
+            <div
+                key={method.id}
+                className={`bg-white border rounded-2xl shadow-sm transition-all overflow-hidden
+                    ${isSelected ? 'border-blue-900 ring-2 ring-blue-900/20' : 'border-gray-200'}`}
+            >
+                {/* Cabecera clickeable */}
+                <button
+                    type="button"
+                    onClick={() => onSelect(method.id as PaymentMethodId)}
+                    className="w-full flex items-center justify-between p-6 text-left"
+                >
+                    <div className="flex items-center gap-4">
+                        {/* Radio custom */}
+                        <div
+                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0
+                            ${isSelected ? 'border-blue-900' : 'border-gray-300'}`}
+                        >
+                            {isSelected && (
+                                <div className="w-2.5 h-2.5 rounded-full bg-blue-900" />
+                            )}
+                        </div>
+                        <div>
+                            <span className="text-base font-semibold text-black uppercase tracking-wide">
+                                {method.label}
+                            </span>
+                            <p className="text-xs text-gray-400 mt-0.5 normal-case tracking-normal">
+                                {method.description}
+                            </p>
+                        </div>
+                    </div>
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        strokeWidth={2.5}
+                        stroke="currentColor"
+                        className={`w-5 h-5 text-blue-900 transition-transform shrink-0 ml-4
+                            ${isSelected ? 'rotate-90' : ''}`}
+                    >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                        />
+                    </svg>
+                </button>
+
+                {/* Detalle expandido */}
+                {isSelected && (
+                    <div className="px-6 pb-6 border-t border-gray-100 pt-5">
+                        {method.id === 'bank_deposit' && bankDetails && (
+                            <BankDepositDetail bank={bankDetails} />
+                        )}
+                        {method.id === 'mercado_pago' && (
+                            <MercadoPagoDetail
+                                preferenceId={null}
+                                loading={false}
+                                error={null}
+                            />
+                        )}
+                    </div>
+                )}
+            </div>
+        )
+    }
+
     return (
         <div className="flex flex-col gap-4">
-            {methods.map(method => (
-                <div
-                    key={method.id}
-                    className={`bg-white border rounded-2xl shadow-sm transition-all overflow-hidden
-                        ${selected === method.id ? 'border-blue-900 ring-2 ring-blue-900/20' : 'border-gray-200'}`}
-                >
-                    {/* Cabecera clickeable */}
-                    <button
-                        type="button"
-                        onClick={() => onSelect(method.id as PaymentMethodId)}
-                        className="w-full flex items-center justify-between p-6 text-left"
-                    >
-                        <div className="flex items-center gap-4">
-                            {/* Radio custom */}
-                            <div
-                                className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0
-                                ${selected === method.id ? 'border-blue-900' : 'border-gray-300'}`}
-                            >
-                                {selected === method.id && (
-                                    <div className="w-2.5 h-2.5 rounded-full bg-blue-900" />
-                                )}
-                            </div>
-                            <div>
-                                <span className="text-base font-semibold text-black uppercase tracking-wide">
-                                    {method.label}
-                                </span>
-                                <p className="text-xs text-gray-400 mt-0.5 normal-case tracking-normal">
-                                    {method.description}
-                                </p>
-                            </div>
-                        </div>
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            strokeWidth={2.5}
-                            stroke="currentColor"
-                            className={`w-5 h-5 text-blue-900 transition-transform shrink-0 ml-4
-                                ${selected === method.id ? 'rotate-90' : ''}`}
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="m8.25 4.5 7.5 7.5-7.5 7.5"
-                            />
-                        </svg>
-                    </button>
-
-                    {/* Detalle expandido */}
-                    {selected === method.id && (
-                        <div className="px-6 pb-6 border-t border-gray-100 pt-5">
-                            {method.id === 'bank_deposit' && bankDetails && (
-                                <BankDepositDetail bank={bankDetails} />
-                            )}
-                            {method.id === 'mercado_pago' && (
-                                <MercadoPagoDetail
-                                    preferenceId={null}
-                                    loading={false}
-                                    error={null}
-                                />
-                            )}
-                        </div>
-                    )}
-                </div>
-            )}
+            {methods.map(renderMethod)}
         </div>
     )
 }

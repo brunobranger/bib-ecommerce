@@ -91,7 +91,7 @@ const CategoryDropdown: React.FC<CategoryDropdownProps> = ({ categories }) => {
                             onMouseLeave={() => setActiveCategory(null)}
                         >
                             <Link
-                                to={`/categoria/${formatSlug(category.name)}`}
+                                to={`/category/${formatSlug(category.name)}`}
                                 className="block px-5 py-3 hover:bg-zinc-800/80 transition-colors border-b border-zinc-800/50 last:border-b-0 group"
                             >
                                 <div className="flex items-center justify-between">
@@ -125,7 +125,7 @@ const CategoryDropdown: React.FC<CategoryDropdownProps> = ({ categories }) => {
                                     {category.items.map(item => (
                                         <Link
                                             key={item}
-                                            to={`/categoria/${formatSlug(category.name)}/${formatSlug(item)}`}
+                                            to={`/category/${formatSlug(category.name)}/${formatSlug(item)}`}
                                             className="block px-5 py-2.5 text-sm text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors border-b border-zinc-800/30 last:border-b-0"
                                         >
                                             {item}

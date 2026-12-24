@@ -132,7 +132,7 @@ const OrderConfirmation = ({
                     </div>
 
                     <Link
-                        to="/productos"
+                        to="/products"
                         className="bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 px-8 rounded-xl uppercase tracking-widest transition-all active:scale-95 text-sm"
                     >
                         Seguir comprando
@@ -176,7 +176,7 @@ const OrderConfirmation = ({
                             </button>
                         )}
                         <Link
-                            to="/carrito"
+                            to="/cart"
                             className="w-full text-center py-3 rounded-xl border border-blue-900 text-blue-900 font-bold hover:bg-blue-900/10 transition-colors text-sm"
                         >
                             Volver al carrito

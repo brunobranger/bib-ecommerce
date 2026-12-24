@@ -230,7 +230,7 @@ const CartScreen = () => {
     const handleNext = () => {
         if (step === 'cart') {
             if (!isAuthenticated) {
-                navigate('/ingresar', { state: { from: '/carrito' } })
+                navigate('/login', { state: { from: '/cart' } })
                 return
             }
             setStep('shipping')
@@ -428,7 +428,7 @@ const CartScreen = () => {
                     <span className="text-2xl font-bold">Tu carrito esta vacío</span>
                     <span>Cuando agregues un producto, vas a poder verlo en este lugar.</span>
                     <Link
-                        to="/productos"
+                        to="/products"
                         className="bg-blue-900 p-2 rounded-lg text-lg text-white mt-10 hover:bg-blue-800 transition-all"
                     >
                         Ver productos

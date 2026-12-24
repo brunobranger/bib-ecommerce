@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import ProductCard from './ProductCard'
+import ProductCard from '../product/ProductCard'
 import type { Product } from '../../types/product'
 
 interface CarouselSectionProps {

@@ -102,7 +102,7 @@ const OrderSummary = ({
                 {/* Ver más productos — solo en cart */}
                 {step === 'cart' && (
                     <Link
-                        to="/productos"
+                        to="/products"
                         className="w-full py-3 rounded-xl border border-blue-900 text-blue-400 font-bold hover:bg-blue-900/10 transition-colors text-center text-sm"
                     >
                         VER MÁS PRODUCTOS

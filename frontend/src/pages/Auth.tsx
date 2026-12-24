@@ -7,7 +7,7 @@ const Auth = () => {
     const navigate = useNavigate()
 
     const location = useLocation()
-    const from = (location.state as { from?: string })?.from ?? '/perfil'
+    const from = (location.state as { from?: string })?.from ?? '/profile'
 
     const [isLogin, setIsLogin] = useState(true)
     const [showPassword, setShowPassword] = useState(false)

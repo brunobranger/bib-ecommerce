@@ -4,13 +4,13 @@ import ProductCard from './ProductCard'
 import type { Product } from '../../types/product'
 import type { CategoryMenu } from '../../types/category'
 import { fetchCategories } from '../../types/category'
-import CustomDropdown from './CustomDropdown'
+import CustomDropdown from '../common/CustomDropdown'
 import { Link } from 'react-router'
 import { productService } from '../../services/productService'
 
 const formatSlug = (text: string) => text.toLowerCase().replace(/\s+/g, '-')
 
-// ─── Sidebar for /productos ────
+// ─── Sidebar for /products ────
 const CategorySidebar = ({ categories }: { categories: CategoryMenu[] }) => {
     const [expanded, setExpanded] = useState<Set<string>>(
         new Set(categories.map(c => c.name)),
@@ -38,7 +38,7 @@ const CategorySidebar = ({ categories }: { categories: CategoryMenu[] }) => {
                     <li key={category.name}>
                         <div className="flex items-center justify-between group">
                             <Link
-                                to={`/categoria/${slug}`}
+                                to={`/category/${slug}`}
                                 className="text-sm font-black uppercase tracking-widest text-gray-900 hover:text-cyan-600 transition-colors cursor-pointer block py-1.5 flex-1"
                             >
                                 {category.name}
@@ -71,7 +71,7 @@ const CategorySidebar = ({ categories }: { categories: CategoryMenu[] }) => {
                                 {category.items.map(subItem => (
                                     <li key={subItem}>
                                         <Link
-                                            to={`/categoria/${slug}/${formatSlug(subItem)}`}
+                                            to={`/category/${slug}/${formatSlug(subItem)}`}
                                             className="text-xs text-gray-500 hover:text-cyan-600 transition-colors py-1 block"
                                         >
                                             {subItem}
@@ -184,7 +184,7 @@ const ProductsSection = () => {
                             {currentCategory && (
                                 <p className="text-sm text-gray-400">
                                     <Link
-                                        to={`/categoria/${activeSlug}`}
+                                        to={`/category/${activeSlug}`}
                                         className="hover:text-cyan-600 transition-colors"
                                     >
                                         {currentCategory.name}
@@ -222,7 +222,7 @@ const ProductsSection = () => {
                                     </li>
                                     <li>
                                         <Link
-                                            to={`/categoria/${activeSlug}`}
+                                            to={`/category/${activeSlug}`}
                                             className={`text-sm cursor-pointer transition-colors py-1 block ${
                                                 !subcategorySlug
                                                     ? 'text-cyan-600 font-bold'
@@ -238,7 +238,7 @@ const ProductsSection = () => {
                                         return (
                                             <li key={subItem}>
                                                 <Link
-                                                    to={`/categoria/${activeSlug}/${subItemSlug}`}
+                                                    to={`/category/${activeSlug}/${subItemSlug}`}
                                                     className={`text-sm cursor-pointer transition-colors py-1 block ${
                                                         isActive
                                                             ? 'text-cyan-600 font-bold'
@@ -281,7 +281,7 @@ const ProductsSection = () => {
                                     No se encontraron productos con estos criterios.
                                 </p>
                                 <Link
-                                    to="/productos"
+                                    to="/products"
                                     className="text-cyan-600 text-sm font-bold mt-4 block hover:underline"
                                 >
                                     Ver todo el catálogo
