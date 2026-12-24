@@ -38,6 +38,7 @@ interface SelectedProduct {
     subcategory: string | null
     brand: string
     imageFile: string
+    imageUrl: string
 }
 
 const categoryBySubcategory: Record<number, string> = {
@@ -179,9 +180,15 @@ const isDuplicate = (cg: CGProduct, existing: { name: string; slug: string }[]):
     })
 }
 
-const getImageUrl = (imageFile: string): string => {
+const getLocalImageUrl = (imageFile: string): string => {
     const base = process.env.BACKEND_URL ?? `http://localhost:${process.env.PORT ?? 3000}`
-    return `${base.replace(/\/$/, '')}/images/cg/${imageFile}`
+    return `${base.replace(/\/$/, '')}/images/cg/${encodeURIComponent(imageFile)}`
+}
+
+const getRemoteImageUrl = (cg: CGProduct): string => {
+    const imageName = cg.imagenes?.[0]?.nombre
+    if (!imageName) return ''
+    return `${CG_IMAGE_BASE}${imageName}.jpg`
 }
 
 const selectProducts = (
@@ -201,12 +208,19 @@ const selectProducts = (
     const selected: SelectedProduct[] = []
     const usedIds = new Set<number>()
 
-    const toSelected = (cg: CGProduct, category: string, subcategory: string | null): SelectedProduct => ({
+    const toSelected = (
+        cg: CGProduct,
+        category: string,
+        subcategory: string | null,
+        imageFile: string,
+        imageUrl: string,
+    ): SelectedProduct => ({
         cg,
         category,
         subcategory,
         brand: brands.get(cg.id_marca) ?? '',
-        imageFile: `${cg.id_producto}.jpg`,
+        imageFile,
+        imageUrl,
     })
 
     const byCategory = new Map<string, CGProduct[]>()
@@ -238,7 +252,10 @@ const selectProducts = (
                 if (!cg) continue
                 progressed = true
                 if (usedIds.has(cg.id_producto)) continue
-                selected.push(toSelected(cg, category, inferSubcategory(cg)))
+                const imageFile = `${cg.id_producto}.jpg`
+                const localUrl = getLocalImageUrl(imageFile)
+                const remoteUrl = getRemoteImageUrl(cg)
+                selected.push(toSelected(cg, category, inferSubcategory(cg), imageFile, localUrl))
                 usedIds.add(cg.id_producto)
                 added++
                 if (added >= PRODUCTS_PER_CATEGORY) break
@@ -254,7 +271,10 @@ const selectProducts = (
         .sort((a, b) => a.id_producto - b.id_producto)) {
         if (outletAdded >= OUTLET_PRODUCTS) break
         if (usedIds.has(cg.id_producto) || isDuplicate(cg, existing)) continue
-        selected.push(toSelected(cg, 'Outlet', null))
+        const imageFile = `${cg.id_producto}.jpg`
+        const localUrl = getLocalImageUrl(imageFile)
+        const remoteUrl = getRemoteImageUrl(cg)
+        selected.push(toSelected(cg, 'Outlet', null, imageFile, localUrl))
         usedIds.add(cg.id_producto)
         outletAdded++
     }
@@ -264,11 +284,11 @@ const selectProducts = (
 
 const downloadImages = async (products: SelectedProduct[]): Promise<SelectedProduct[]> => {
     await fs.mkdir(IMAGES_DIR, { recursive: true })
-    const downloaded: SelectedProduct[] = []
+    const results: SelectedProduct[] = []
 
     for (let i = 0; i < products.length; i += DOWNLOAD_CONCURRENCY) {
         const batch = products.slice(i, i + DOWNLOAD_CONCURRENCY)
-        const results = await Promise.all(
+        const batchResults = await Promise.all(
             batch.map(async product => {
                 const dest = path.join(IMAGES_DIR, product.imageFile)
                 try {
@@ -280,25 +300,25 @@ const downloadImages = async (products: SelectedProduct[]): Promise<SelectedProd
 
                 try {
                     const imageName = product.cg.imagenes?.[0]?.nombre
-                    if (!imageName) return null
+                    if (!imageName) return product
                     const response = await fetch(`${CG_IMAGE_BASE}${imageName}.jpg`, {
                         signal: AbortSignal.timeout(20000),
                     })
-                    if (!response.ok) return null
+                    if (!response.ok) return product
                     const buffer = Buffer.from(await response.arrayBuffer())
-                    if (buffer.length === 0) return null
+                    if (buffer.length === 0) return product
                     await fs.writeFile(dest, buffer)
                     return product
                 } catch (error) {
-                    console.warn(`Failed to download image for ${product.cg.nombre}:`, error)
-                    return null
+                    console.warn(`Fallo al descargar ${product.cg.nombre}, usando remoto:`, error)
+                    return product
                 }
             }),
         )
-        downloaded.push(...results.filter((item): item is SelectedProduct => item !== null))
+        results.push(...batchResults)
     }
 
-    return downloaded
+    return results
 }
 
 const seed = async (): Promise<void> => {
@@ -319,12 +339,25 @@ const seed = async (): Promise<void> => {
         }
 
         const selected = selectProducts(cgProducts, brands, existing)
-        console.log(`Seleccionados ${selected.length} productos para descargar`)
+        console.log(`Seleccionados ${selected.length} productos de Compra Gamer`)
         const withImages = await downloadImages(selected)
 
+        // Si alguna imagen no se pudo descargar localmente, usar URL remota como fallback
+        const finalProducts = await Promise.all(
+            withImages.map(async product => {
+                const dest = path.join(IMAGES_DIR, product.imageFile)
+                const localUrl = getLocalImageUrl(product.imageFile)
+                const remoteUrl = getRemoteImageUrl(product.cg)
+                const hasLocalImage = await fs
+                    .access(dest)
+                    .then(() => true)
+                    .catch(() => false)
+                return { ...product, imageUrl: hasLocalImage ? localUrl : remoteUrl }
+            }),
+        )
+
         await withTransaction(async client => {
-            for (const product of withImages) {
-                const imageUrl = getImageUrl(product.imageFile)
+            for (const product of finalProducts) {
                 await client.query(
                     `INSERT INTO products
                         (name, slug, price, price_list, stock, category, subcategory,
@@ -348,8 +381,8 @@ const seed = async (): Promise<void> => {
                         Math.min(product.cg.stock, 20),
                         product.category,
                         product.subcategory,
-                        imageUrl,
-                        [imageUrl],
+                        product.imageUrl,
+                        [product.imageUrl],
                     ],
                 )
             }
@@ -357,7 +390,7 @@ const seed = async (): Promise<void> => {
 
         console.log(`Cargados ${withImages.length} productos de Compra Gamer`)
     } catch (error) {
-        console.error('Error loading Compra Gamer products:', error)
+        console.error('Error cargando productos de Compra Gamer:', error)
         process.exitCode = 1
     } finally {
         await closeDB()
