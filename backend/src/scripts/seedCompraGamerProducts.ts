@@ -9,9 +9,9 @@ const CG_PRODUCTS_URL = 'https://static.compragamer.com/productos'
 const CG_MARCAS_URL = 'https://static.compragamer.com/marcas'
 const CG_IMAGE_BASE = 'https://imagenes.compragamer.com/productos/compragamer_Imganen_general_'
 const IMAGES_DIR = path.resolve(__dirname, '../images/cg')
-const PRODUCTS_PER_CATEGORY = 14
-const OUTLET_PRODUCTS = 10
-const DOWNLOAD_CONCURRENCY = 6
+const PRODUCTS_PER_CATEGORY = 9999
+const OUTLET_PRODUCTS = 9999
+const DOWNLOAD_CONCURRENCY = 10
 
 interface CGProduct {
     id_producto: number
@@ -235,48 +235,29 @@ const selectProducts = (
     for (const [category, list] of byCategory) {
         const buckets = new Map<string, CGProduct[]>()
         for (const cg of list.sort((a, b) => a.id_producto - b.id_producto)) {
-            if (isDuplicate(cg, existing)) continue
             const sub = inferSubcategory(cg) ?? 'sin-subcategoria'
             const bucket = buckets.get(sub) ?? []
             bucket.push(cg)
             buckets.set(sub, bucket)
         }
 
-        let added = 0
-        const keys = [...buckets.keys()].sort()
-        let round = 0
-        while (added < PRODUCTS_PER_CATEGORY && round < 50) {
-            let progressed = false
-            for (const key of keys) {
-                const cg = buckets.get(key)?.[round]
-                if (!cg) continue
-                progressed = true
-                if (usedIds.has(cg.id_producto)) continue
+        for (const [sub, bucket] of buckets) {
+            for (const cg of bucket) {
                 const imageFile = `${cg.id_producto}.jpg`
                 const localUrl = getLocalImageUrl(imageFile)
                 const remoteUrl = getRemoteImageUrl(cg)
                 selected.push(toSelected(cg, category, inferSubcategory(cg), imageFile, localUrl))
-                usedIds.add(cg.id_producto)
-                added++
-                if (added >= PRODUCTS_PER_CATEGORY) break
             }
-            if (!progressed) break
-            round++
         }
     }
 
-    let outletAdded = 0
     for (const cg of valid
         .filter(cg => cg.es_outlet)
         .sort((a, b) => a.id_producto - b.id_producto)) {
-        if (outletAdded >= OUTLET_PRODUCTS) break
-        if (usedIds.has(cg.id_producto) || isDuplicate(cg, existing)) continue
         const imageFile = `${cg.id_producto}.jpg`
         const localUrl = getLocalImageUrl(imageFile)
         const remoteUrl = getRemoteImageUrl(cg)
         selected.push(toSelected(cg, 'Outlet', null, imageFile, localUrl))
-        usedIds.add(cg.id_producto)
-        outletAdded++
     }
 
     return selected
