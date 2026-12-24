@@ -38,7 +38,7 @@ const CategorySidebar = ({ categories }: { categories: CategoryMenu[] }) => {
                     <li key={category.name}>
                         <div className="flex items-center justify-between group">
                             <Link
-                                to={`/category/${slug}`}
+                                to={`/categoria/${slug}`}
                                 className="text-sm font-black uppercase tracking-widest text-gray-900 hover:text-cyan-600 transition-colors cursor-pointer block py-1.5 flex-1"
                             >
                                 {category.name}
@@ -71,7 +71,7 @@ const CategorySidebar = ({ categories }: { categories: CategoryMenu[] }) => {
                                 {category.items.map(subItem => (
                                     <li key={subItem}>
                                         <Link
-                                            to={`/category/${slug}/${formatSlug(subItem)}`}
+                                            to={`/categoria/${slug}/${formatSlug(subItem)}`}
                                             className="text-xs text-gray-500 hover:text-cyan-600 transition-colors py-1 block"
                                         >
                                             {subItem}
@@ -184,7 +184,7 @@ const ProductsSection = () => {
                             {currentCategory && (
                                 <p className="text-sm text-gray-400">
                                     <Link
-                                        to={`/category/${activeSlug}`}
+                                        to={`/categoria/${activeSlug}`}
                                         className="hover:text-cyan-600 transition-colors"
                                     >
                                         {currentCategory.name}
@@ -222,7 +222,7 @@ const ProductsSection = () => {
                                     </li>
                                     <li>
                                         <Link
-                                            to={`/category/${activeSlug}`}
+                                            to={`/categoria/${activeSlug}`}
                                             className={`text-sm cursor-pointer transition-colors py-1 block ${
                                                 !subcategorySlug
                                                     ? 'text-cyan-600 font-bold'
@@ -238,7 +238,7 @@ const ProductsSection = () => {
                                         return (
                                             <li key={subItem}>
                                                 <Link
-                                                    to={`/category/${activeSlug}/${subItemSlug}`}
+                                                    to={`/categoria/${activeSlug}/${subItemSlug}`}
                                                     className={`text-sm cursor-pointer transition-colors py-1 block ${
                                                         isActive
                                                             ? 'text-cyan-600 font-bold'
@@ -281,7 +281,7 @@ const ProductsSection = () => {
                                     No se encontraron productos con estos criterios.
                                 </p>
                                 <Link
-                                    to="/products"
+                                    to="/productos"
                                     className="text-cyan-600 text-sm font-bold mt-4 block hover:underline"
                                 >
                                     Ver todo el catálogo

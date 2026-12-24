@@ -12,18 +12,18 @@ import { useAuth } from './context/AuthContext'
 
 import AdminPanel from './pages/AdminPanel'
 
-// Component to protect the route /profile
+// Componente para proteger la ruta /perfil
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     const { isAuthenticated, loading } = useAuth()
 
-    if (loading) return null // Avoid flickers while loading localStorage
-    return isAuthenticated ? children : <Navigate to="/login" replace />
+    if (loading) return null // Evita parpadeos mientras carga el localStorage
+    return isAuthenticated ? children : <Navigate to="/ingresar" replace />
 }
 
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
     const { isAuthenticated, loading, user } = useAuth()
     if (loading) return null
-    if (!isAuthenticated) return <Navigate to="/login" replace />
+    if (!isAuthenticated) return <Navigate to="/ingresar" replace />
     if (user?.role !== 'admin') return <Navigate to="/" replace />
     return children
 }
@@ -45,18 +45,18 @@ function App() {
                                 }
                             />
                             <Route path="/" element={<Home />} />
-                            <Route path="/category/:slug" element={<ProductsSection />} />
+                            <Route path="/categoria/:slug" element={<ProductsSection />} />
                             <Route
-                                path="/category/:categorySlug/:subcategorySlug"
+                                path="/categoria/:categorySlug/:subcategorySlug"
                                 element={<ProductsSection />}
                             />
-                            <Route path="/product/:slug" element={<ProductDetailsPage />} />{' '}
-                            <Route path="/products" element={<ProductsSection />} />
-                            <Route path="/login" element={<Auth />} />
-                            <Route path="/cart" element={<CartScreen />} />
+                            <Route path="/producto/:slug" element={<ProductDetailsPage />} />{' '}
+                            <Route path="/productos" element={<ProductsSection />} />
+                            <Route path="/ingresar" element={<Auth />} />
+                            <Route path="/carrito" element={<CartScreen />} />
                             {/* FIX: Ahora la ruta de perfil está protegida */}
                             <Route
-                                path="/profile"
+                                path="/perfil"
                                 element={
                                     <ProtectedRoute>
                                         <UserProfile />

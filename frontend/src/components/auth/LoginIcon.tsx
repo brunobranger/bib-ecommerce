@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 const LoginIcon: React.FC = () => {
     return (
-        <Link to="/login" className="flex items-center gap-x-2 group">
+        <Link to="/ingresar" className="flex items-center gap-x-2 group">
             <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"

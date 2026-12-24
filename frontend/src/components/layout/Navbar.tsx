@@ -18,7 +18,7 @@ const Navbar = () => {
     const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         if (searchQuery.trim()) {
-            navigate(`/products/?search=${encodeURIComponent(searchQuery.trim())}`)
+            navigate(`/productos/?search=${encodeURIComponent(searchQuery.trim())}`)
         }
     }
 
@@ -123,7 +123,7 @@ const Navbar = () => {
                     <div className="flex items-center gap-x-4 md:gap-x-6">
                         {isAuthenticated ? (
                             <Link
-                                to="/profile"
+                                to="/perfil"
                                 className="flex items-center gap-x-2 hover:text-blue-400 transition-colors"
                             >
                                 <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-xs font-bold text-white border border-blue-400 uppercase">

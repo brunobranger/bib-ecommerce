@@ -21,7 +21,7 @@ const Subcategories: React.FC<SubcategoriesProps> = ({ categories, mainCategorie
                         key={category}
                         className="relative cursor-pointer transition-all duration-300 text-zinc-400 hover:text-white group"
                     >
-                        <Link to={`/category/${formatSlug(category)}`}>
+                        <Link to={`/categoria/${formatSlug(category)}`}>
                             <span
                                 className={`relative z-10 ${category === 'Outlet' ? 'bg-linear-to-r from-blue-500 to-blue-400 bg-clip-text text-transparent font-extrabold' : ''}`}
                             >

@@ -8,7 +8,7 @@ const PromoBanners = () => {
             <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Banner de PC Armadas */}
                 <Link
-                    to="/category/pcs-armadas"
+                    to="/categoria/pcs-armadas"
                     className="block group overflow-hidden rounded-xl transition-transform duration-300 hover:scale-[1.02]"
                 >
                     <img
@@ -19,7 +19,7 @@ const PromoBanners = () => {
                 </Link>
                 {/* Banner de Monitores */}
                 <Link
-                    to="/category/monitores"
+                    to="/categoria/monitores"
                     className="block group overflow-hidden rounded-xl transition-transform duration-300 hover:scale-[1.02]"
                 >
                     <img

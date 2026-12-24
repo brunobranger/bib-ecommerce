@@ -7,7 +7,7 @@ interface CartIconProps {
 
 const CartIcon: React.FC<CartIconProps> = ({ itemCount = 0 }) => {
     return (
-        <Link to="/cart" className="flex items-center gap-x-2 group">
+        <Link to="/carrito" className="flex items-center gap-x-2 group">
             <div className="relative">
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
