@@ -8,7 +8,9 @@ import {
     updateProduct,
 } from './productRepository'
 
-describe('productRepository', () => {
+const hasDatabase = Boolean(process.env.DATABASE_URL)
+
+describe.skipIf(!hasDatabase)('productRepository', () => {
     beforeAll(async () => {
         await connectTestDB()
     })

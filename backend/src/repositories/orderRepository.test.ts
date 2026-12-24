@@ -7,8 +7,9 @@ import {
 } from './orderRepository'
 
 const TEST_USER_ID = '00000000-0000-0000-0000-000000000000'
+const hasDatabase = Boolean(process.env.DATABASE_URL)
 
-describe('orderRepository', () => {
+describe.skipIf(!hasDatabase)('orderRepository', () => {
     beforeAll(async () => {
         await connectTestDB()
     })
