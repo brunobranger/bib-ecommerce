@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
-import HeroSection from '../components/HeroSection'
-import CarouselSection from '../components/CarouselSection'
-import PromoBanners from '../components/PromoBanners'
+import HeroSection from '../components/layout/HeroSection'
+import CarouselSection from '../components/layout/CarouselSection'
+import PromoBanners from '../components/layout/PromoBanners'
 import { productService } from '../services/productService'
 import type { Product } from '../types/product'
 

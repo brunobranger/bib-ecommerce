@@ -1,13 +1,10 @@
-// scripts/insertProducts.ts
-import mongoose from 'mongoose'
 import dotenv from 'dotenv'
-import Product from '../models/Product'
+import path from 'node:path'
+import { closeDB, connectDB, withTransaction } from '../db'
 import { rawProducts, PRICE_LIST_MODIFIER } from '../data/products'
-import path from 'path'
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') })
 
-// Función para generar slug (es literalmente igual a la que tengo en el frontend)
 const generateSlug = (name: string): string =>
     name
         .toLowerCase()
@@ -17,31 +14,52 @@ const generateSlug = (name: string): string =>
         .trim()
         .replace(/\s+/g, '-')
 
-const seedProducts = async () => {
+const seedProducts = async (): Promise<void> => {
     try {
-        // Conectar a la base de datos
-        const uri = process.env.MONGO_URI
-        if (!uri) throw new Error('MONGO_URI no definida')
-        await mongoose.connect(uri)
-        // Borrar la collecction
-        await Product.deleteMany({})
-
-        // Transformar los productos al formato que necesitamos
-        const productsToInsert = rawProducts.map(product => ({
-            ...product,
-            slug: generateSlug(product.name),
-            priceList: Math.round(product.price * PRICE_LIST_MODIFIER),
-            creationDate: new Date(product.creationDate),
-        }))
-
-        // Insertamos en la base de datos
-        await Product.insertMany(productsToInsert)
-        // Terminamos la conexion con MongoDB y los productos deberian estar guardados.
-        await mongoose.disconnect()
+        await connectDB()
+        await withTransaction(async client => {
+            for (const product of rawProducts) {
+                await client.query(
+                    `INSERT INTO products
+                        (name, slug, price, price_list, stock, category, subcategory,
+                         image_url, images, is_active, creation_date, specs)
+                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)
+                     ON CONFLICT (slug) DO UPDATE SET
+                        name = EXCLUDED.name,
+                        price = EXCLUDED.price,
+                        price_list = EXCLUDED.price_list,
+                        stock = EXCLUDED.stock,
+                        category = EXCLUDED.category,
+                        subcategory = EXCLUDED.subcategory,
+                        image_url = EXCLUDED.image_url,
+                        images = EXCLUDED.images,
+                        is_active = EXCLUDED.is_active,
+                        creation_date = EXCLUDED.creation_date,
+                        specs = EXCLUDED.specs`,
+                    [
+                        product.name,
+                        generateSlug(product.name),
+                        product.price,
+                        Math.round(product.price * PRICE_LIST_MODIFIER),
+                        product.stock,
+                        product.category,
+                        product.subcategory ?? null,
+                        product.imageUrl ?? null,
+                        product.images ?? [],
+                        product.isActive,
+                        product.creationDate,
+                        product.specs == null ? null : JSON.stringify(product.specs),
+                    ],
+                )
+            }
+        })
+        console.log(`Seeded ${rawProducts.length} products`)
     } catch (error) {
-        console.error('Error en el script:', error)
-        process.exit(1)
+        console.error('Error seeding products:', error)
+        process.exitCode = 1
+    } finally {
+        await closeDB()
     }
 }
 
-seedProducts()
+void seedProducts()

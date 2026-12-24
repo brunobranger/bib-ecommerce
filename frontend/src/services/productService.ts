@@ -2,7 +2,7 @@ import type { Product } from '../types/product'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api'
 
-// Transforma _id de MongoDB a id para que coincida con el tipo Product del frontend
+// Transforma el _id de la API a id para que coincida con el tipo Product del frontend
 const normalizeProduct = (p: Record<string, unknown>) => ({
     ...p,
     id: p['_id'] as string,

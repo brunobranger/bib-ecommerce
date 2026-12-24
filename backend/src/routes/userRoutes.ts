@@ -13,6 +13,7 @@ const router = Router()
 
 router.get('/me', authMiddleware, getMe)
 router.put('/me', authMiddleware, updateMe)
+router.patch('/me', authMiddleware, updateMe)
 
 // Direcciones
 router.post('/addresses', authMiddleware, addAddress)

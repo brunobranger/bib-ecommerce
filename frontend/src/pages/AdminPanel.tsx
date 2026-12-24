@@ -3,8 +3,8 @@ import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router'
 import { productService } from '../services/productService'
 import type { Product } from '../types/product'
-import { CATEGORY_DATA } from '../types/category'
-import SpecsForm from '../components/SpecsForm'
+import { fetchCategories, type CategoryMenu } from '../types/category'
+import SpecsForm from '../components/admin/SpecsForm'
 
 const AdminPanel = () => {
     const { user, isAuthenticated, loading } = useAuth()
@@ -19,6 +19,16 @@ const AdminPanel = () => {
     const [searchTerm, setSearchTerm] = useState('')
     const [selectedCategory, setSelectedCategory] = useState<string>('')
 
+    // Categories from the backend
+    const [categories, setCategories] = useState<CategoryMenu[]>([])
+    const [categoriesLoading, setCategoriesLoading] = useState(true)
+
+    useEffect(() => {
+        fetchCategories()
+            .then(setCategories)
+            .finally(() => setCategoriesLoading(false))
+    }, [])
+
     useEffect(() => {
         if (!loading && (!isAuthenticated || user?.role !== 'admin')) {
             navigate('/')
@@ -32,14 +42,14 @@ const AdminPanel = () => {
             .finally(() => setFetching(false))
     }, [])
 
-    // Filtrar productos
+    // Filter products
     const filteredProducts = products.filter(p => {
         const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase())
         const matchesCategory = selectedCategory === '' || p.category === selectedCategory
         return matchesSearch && matchesCategory
     })
 
-    if (loading || fetching)
+    if (loading || fetching || categoriesLoading)
         return (
             <div className="min-h-screen flex items-center justify-center">
                 <p className="text-gray-500">Cargando...</p>
@@ -124,7 +134,7 @@ const AdminPanel = () => {
                                     className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                                 >
                                     <option value="">Todas las categorías</option>
-                                    {CATEGORY_DATA.map(c => (
+                                    {categories.map(c => (
                                         <option key={c.name} value={c.name}>
                                             {c.name}
                                         </option>
@@ -182,6 +192,7 @@ const AdminPanel = () => {
             {(view === 'create' || view === 'edit') && (
                 <ProductForm
                     product={selected}
+                    categories={categories}
                     onSave={async () => {
                         const updated = await productService.getAll()
                         setProducts(updated)
@@ -193,7 +204,7 @@ const AdminPanel = () => {
     )
 }
 
-// ─── Tabla de productos ───────────────────────────────────────────────────────
+// ─── Products table ───────────────────────────────────────────────────────
 
 const ProductTable = ({
     products,
@@ -278,9 +289,17 @@ const ProductTable = ({
     </div>
 )
 
-// ─── Formulario crear/editar ──────────────────────────────────────────────────
+// ─── Create/Edit form ──────────────────────────────────────────────────
 
-const ProductForm = ({ product, onSave }: { product: Product | null; onSave: () => void }) => {
+const ProductForm = ({
+    product,
+    categories,
+    onSave,
+}: {
+    product: Product | null
+    categories: CategoryMenu[]
+    onSave: () => void
+}) => {
     const isEdit = !!product
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -345,7 +364,7 @@ const ProductForm = ({ product, onSave }: { product: Product | null; onSave: () 
         </div>
     )
 
-    const currentCategory = CATEGORY_DATA.find(c => c.name === form.category)
+    const currentCategory = categories.find(c => c.name === form.category)
 
     return (
         <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
@@ -371,7 +390,7 @@ const ProductForm = ({ product, onSave }: { product: Product | null; onSave: () 
                         className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                         <option value="">Seleccioná una categoría</option>
-                        {CATEGORY_DATA.map(c => (
+                        {categories.map(c => (
                             <option key={c.name} value={c.name}>
                                 {c.name}
                             </option>

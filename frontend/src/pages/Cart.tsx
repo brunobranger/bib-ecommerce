@@ -1,17 +1,17 @@
 import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useCart } from '../hooks/useCart'
-import ProductList from '../components/ProductList'
-import OrderSummary from '../components/OrderSummary'
-import ShippingMethod from '../components/ShippingMethod'
-import PaymentMethod from '../components/PaymentMethod'
-import CreditCardForm from '../components/CreditCardForm'
-import Billing from '../components/Billing'
-import OrderConfirmation from '../components/OrderConfirmation'
-import { shippingCarriers } from '../data/shippingCarriers'
+import ProductList from '../components/cart/ProductList'
+import OrderSummary from '../components/cart/OrderSummary'
+import ShippingMethod from '../components/cart/ShippingMethod'
+import PaymentMethod from '../components/cart/PaymentMethod'
+import CreditCardForm from '../components/cart/CreditCardForm'
+import Billing from '../components/cart/Billing'
+import OrderConfirmation from '../components/cart/OrderConfirmation'
+import { fetchShippingCarriers } from '../data/shippingCarriers'
 import { calculateSubtotal } from '../utils/priceUtils'
 import type { PaymentMethodId } from '../types/paymentMethod'
-import { orderService } from '../services/orderService'
+import { OrderServiceError, orderService } from '../services/orderService'
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router'
 
@@ -36,17 +36,9 @@ const STEP_ORDER: Record<Step, number> = {
     confirmation: 5,
 }
 
-const userAddress = {
-    street: 'Av. Santa Fe 3456 2°B',
-    city: 'Palermo - Buenos Aires',
-    zip: '1425',
-    name: 'Juan Pérez',
-    phone: '1155556666',
-}
-
 const CartScreen = () => {
-    const { cartItems, clearCart } = useCart()
-    const { isAuthenticated } = useAuth()
+    const { cartItems, clearCart, refreshCart } = useCart()
+    const { isAuthenticated, user } = useAuth()
     const navigate = useNavigate()
 
     const [searchParams, setSearchParams] = useSearchParams()
@@ -56,28 +48,94 @@ const CartScreen = () => {
     const [cardValid, setCardValid] = useState(false)
     const [installmentDelta, setInstallmentDelta] = useState(0)
     const [orderSuccess, setOrderSuccess] = useState<boolean | null>(null)
+    const [paymentPending, setPaymentPending] = useState(false)
+    const [paymentErrorMessage, setPaymentErrorMessage] = useState('')
+    const [paymentRetryUnavailable, setPaymentRetryUnavailable] = useState(false)
+    const [isCheckingPayment, setIsCheckingPayment] = useState(false)
     const [orderNumber, setOrderNumber] = useState('')
+    const [carriers, setCarriers] = useState<Array<{ id: string; name: string; price: number }>>(
+        []
+    )
+    const [carriersLoading, setCarriersLoading] = useState(true)
+    // User delivery address (comes from profile, not hardcoded)
+    const [userAddress, setUserAddress] = useState<{
+        street: string
+        city: string
+        zip: string
+        name: string
+        phone: string
+    } | null>(null)
 
     const rawStep = searchParams.get('step') as Step | null
     const step: Step = rawStep && VALID_STEPS.includes(rawStep) ? rawStep : 'cart'
 
-    // ── NUEVO: leemos el resultado de MP al volver del redirect ──
     const mpResult = searchParams.get('mp') // 'success' | 'failure' | 'pending' | null
 
     useEffect(() => {
         if (!mpResult) return
-        if (mpResult === 'success' || mpResult === 'pending') {
-            setOrderSuccess(true)
-        } else {
+        const returnedOrderNumber = searchParams.get('orderNumber')
+        setSelectedPayment('mercado_pago')
+        setOrderNumber(returnedOrderNumber ?? '')
+        setIsCheckingPayment(true)
+        setSearchParams({ step: 'confirmation' })
+
+        if (!returnedOrderNumber) {
             setOrderSuccess(false)
+            setPaymentPending(false)
+            setIsCheckingPayment(false)
+            return
         }
-        // Limpiamos el query param mp de la URL sin cambiar el step
-        setSearchParams(prev => {
-            const next = new URLSearchParams(prev)
-            next.delete('mp')
-            return next
-        })
+
+        void orderService
+            .getPaymentOrderStatus(returnedOrderNumber)
+            .then(async result => {
+                const confirmed = result.status === 'confirmed'
+                const pending = result.status === 'pending_payment' || result.status === 'pending'
+                setOrderSuccess(confirmed)
+                setPaymentPending(pending)
+                if (confirmed) {
+                    try {
+                        await clearCart()
+                    } catch (error) {
+                        console.error('Could not clear the cart after payment:', error)
+                    }
+                }
+                if (!confirmed && !pending) {
+                    setPaymentErrorMessage(
+                        'El pago no se completó o la orden venció. Si querés comprar, generá un nuevo pedido.',
+                    )
+                }
+            })
+            .catch(error => {
+                console.error('Could not verify Mercado Pago payment:', error)
+                setOrderSuccess(false)
+                setPaymentPending(true)
+                setPaymentErrorMessage('No pudimos verificar el pago todavía. Podés reintentar la verificación.')
+            })
+            .finally(() => setIsCheckingPayment(false))
     }, [mpResult])
+
+    // Load shipping carriers from the backend
+    useEffect(() => {
+        fetchShippingCarriers()
+            .then(setCarriers)
+            .finally(() => setCarriersLoading(false))
+    }, [])
+
+    // Load user address from their profile (if authenticated)
+    useEffect(() => {
+        if (!isAuthenticated || !user) return
+        const defaultAddr = user.addresses?.find(a => a.isDefault) ?? user.addresses?.[0]
+        if (defaultAddr) {
+            setUserAddress({
+                street: `${defaultAddr.street} ${defaultAddr.number}${defaultAddr.floor ? `, piso ${defaultAddr.floor}` : ''}${defaultAddr.apartment ? ` apt ${defaultAddr.apartment}` : ''}`,
+                city: defaultAddr.city,
+                zip: defaultAddr.zipCode,
+                name: user.fullName,
+                phone: user.phone,
+            })
+        }
+    }, [isAuthenticated, user])
 
     const setStep = (nextStep: Step) => {
         if (nextStep === 'cart') {
@@ -94,11 +152,19 @@ const CartScreen = () => {
             setStep('cart')
             return
         }
-        if (STEP_ORDER[step] >= STEP_ORDER['payment'] && shippingOption === null) {
+        if (
+            step !== 'confirmation' &&
+            STEP_ORDER[step] >= STEP_ORDER['payment'] &&
+            shippingOption === null
+        ) {
             setStep('shipping')
             return
         }
-        if (STEP_ORDER[step] >= STEP_ORDER['billing'] && selectedPayment === null) {
+        if (
+            step !== 'confirmation' &&
+            STEP_ORDER[step] >= STEP_ORDER['billing'] &&
+            selectedPayment === null
+        ) {
             setStep('payment')
             return
         }
@@ -106,15 +172,22 @@ const CartScreen = () => {
             setStep('payment')
             return
         }
-        if (step === 'confirmation' && orderSuccess === null) {
+        if (step === 'confirmation' && orderSuccess === null && !isCheckingPayment && !mpResult) {
             setStep('cart')
             return
         }
-    }, [step, isEmpty, shippingOption, selectedPayment, orderSuccess])
+    }, [step, isEmpty, shippingOption, selectedPayment, orderSuccess, isCheckingPayment, mpResult])
+
+    // Refrescar el carrito al entrar al step 'cart' (volver desde shipping/payment)
+    useEffect(() => {
+        if (step === 'cart') {
+            refreshCart()
+        }
+    }, [step, refreshCart])
 
     const shippingCost =
         shippingOption === 'delivery'
-            ? (shippingCarriers.find(c => c.id === selectedCarrier)?.price ?? null)
+            ? (carriers.find(c => c.id === selectedCarrier)?.price ?? null)
             : shippingOption === 'pickup'
               ? 0
               : null
@@ -140,7 +213,16 @@ const CartScreen = () => {
         payment: { title: 'Elegí el método de pago', backTo: null },
         credit_card: { title: 'Datos de la tarjeta', backTo: null },
         billing: { title: 'Revisá tu pedido', backTo: null },
-        confirmation: { title: orderSuccess ? '¡Listo!' : 'Ups...', backTo: null },
+        confirmation: {
+            title: paymentPending
+                ? selectedPayment === 'mercado_pago'
+                    ? 'Esperando el pago'
+                    : 'Esperando transferencia'
+                : orderSuccess
+                  ? '¡Listo!'
+                  : 'Ups...',
+            backTo: null,
+        },
     }
 
     const { title, backTo } = stepConfig[step]
@@ -168,42 +250,82 @@ const CartScreen = () => {
     }
 
     const handleConfirmOrder = async () => {
+        setPaymentErrorMessage('')
+        setPaymentRetryUnavailable(false)
         try {
             const order = await orderService.createOrder({
                 shippingOption: shippingOption!,
                 carrier: selectedCarrier ?? undefined,
                 shippingCost: shippingCost ?? 0,
-                deliveryAddress: shippingOption === 'delivery' ? userAddress : undefined,
+                deliveryAddress:
+                    shippingOption === 'delivery' ? (userAddress ?? undefined) : undefined,
                 paymentMethod: selectedPayment!,
                 subtotal,
                 total,
             })
+            setOrderNumber(order.orderNumber)
 
             if (selectedPayment === 'mercado_pago') {
                 try {
-                    const mpData = await orderService.createPreference(order.orderNumber)
-                    console.log('mpData:', mpData)
-                    console.log('sandboxInitPoint:', mpData.sandboxInitPoint)
-                    await clearCart()
-                    window.location.href = mpData.initPoint
-                } catch {
-                    // Si falla crear la preferencia de MP, mostramos error
+                    const mpData = await orderService.createPaymentOrder(order.orderNumber)
+                    window.location.href = mpData.checkoutUrl
+                } catch (error) {
                     setOrderSuccess(false)
+                    setPaymentPending(false)
+                    setPaymentErrorMessage(
+                        error instanceof Error ? error.message : 'No se pudo iniciar el pago.',
+                    )
                     setStep('confirmation')
                 }
             } else {
-                setOrderNumber(order.orderNumber)
-                setOrderSuccess(true)
+                try {
+                    await clearCart()
+                } catch (error) {
+                    console.error('Could not clear local cart after order creation:', error)
+                }
+                setOrderSuccess(false)
+                setPaymentPending(true)
+                setPaymentErrorMessage('')
                 setStep('confirmation')
-                await clearCart()
             }
-        } catch {
+        } catch (error) {
             setOrderSuccess(false)
+            setPaymentPending(false)
+            setPaymentErrorMessage(
+                error instanceof Error ? error.message : 'No se pudo crear el pedido.',
+            )
             setStep('confirmation')
         }
     }
 
-    const selectedCarrierObj = shippingCarriers.find(c => c.id === selectedCarrier) ?? null
+    const handleRetry = async () => {
+        if (selectedPayment !== 'mercado_pago') {
+            setStep('credit_card')
+            return
+        }
+        if (!orderNumber) {
+            setPaymentRetryUnavailable(true)
+            setPaymentErrorMessage(
+                'No encontramos el número del pedido para reintentar el pago. Volvé al carrito y comenzá un pedido nuevo.',
+            )
+            return
+        }
+        try {
+            const mpData = await orderService.createPaymentOrder(orderNumber)
+            window.location.href = mpData.checkoutUrl
+        } catch (error) {
+            if (error instanceof OrderServiceError && error.status === 409) {
+                setPaymentRetryUnavailable(true)
+                setPaymentErrorMessage(
+                    'Este pedido ya no está pendiente de pago. Volvé al carrito y comenzá un pedido nuevo.',
+                )
+                return
+            }
+            console.error('Could not retry Mercado Pago checkout:', error)
+        }
+    }
+
+    const selectedCarrierObj = carriers.find(c => c.id === selectedCarrier) ?? null
 
     return (
         <div className="w-full max-w-7xl mx-auto py-12 px-4">
@@ -255,7 +377,7 @@ const CartScreen = () => {
 
             <hr className="opacity-20 mb-8 border-black" />
 
-            {isEmpty && orderSuccess === null ? (
+            {isEmpty && orderSuccess === null && !isCheckingPayment && !mpResult ? (
                 <div className="min-h-[50vh] flex items-center justify-center flex-col">
                     <svg
                         width="100px"
@@ -306,8 +428,9 @@ const CartScreen = () => {
                                 <clipPath id="clip0_15_35">
                                     {' '}
                                     <rect width="24" height="24" fill="white"></rect>{' '}
-                                </clipPath>{' '}
-                            </defs>{' '}
+                                </clipPath>
+                                {' '}
+                            </defs>
                         </g>
                     </svg>
                     <span className="text-2xl font-bold">Tu carrito esta vacío</span>
@@ -319,13 +442,23 @@ const CartScreen = () => {
                         Ver productos
                     </Link>
                 </div>
+            ) : carriersLoading ? (
+                <div className="min-h-[50vh] flex items-center justify-center">
+                    <p className="text-sm text-gray-400">Cargando opciones de envío...</p>
+                </div>
             ) : step === 'confirmation' ? (
-                <OrderConfirmation
-                    success={orderSuccess ?? false}
-                    paymentMethod={selectedPayment!}
-                    orderNumber={orderNumber}
-                    onRetry={() => setStep('credit_card')}
-                />
+                isCheckingPayment ? (
+                    <p className="py-16 text-center">Verificando el estado del pago...</p>
+                ) : (
+                    <OrderConfirmation
+                        success={orderSuccess ?? false}
+                        pending={paymentPending}
+                        errorMessage={paymentErrorMessage || undefined}
+                        paymentMethod={selectedPayment ?? 'mercado_pago'}
+                        orderNumber={orderNumber}
+                        onRetry={paymentRetryUnavailable ? undefined : handleRetry}
+                    />
+                )
             ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                     <div className="lg:col-span-8">
@@ -339,11 +472,6 @@ const CartScreen = () => {
                             />
                         )}
                         {step === 'payment' && (
-                            // ── NUEVO: pasamos orderNumber a PaymentMethod ──
-                            // En el step payment la orden todavía no existe,
-                            // así que siempre es null aquí. Se usa en billing
-                            // si quisiéramos mostrar el botón de MP antes de confirmar,
-                            // pero el flujo actual crea la orden en handleConfirmOrder.
                             <PaymentMethod
                                 selected={selectedPayment}
                                 onSelect={setSelectedPayment}
@@ -365,7 +493,9 @@ const CartScreen = () => {
                                 shippingOption={shippingOption}
                                 selectedCarrier={selectedCarrierObj}
                                 shippingCost={shippingCost}
-                                deliveryAddress={shippingOption === 'delivery' ? userAddress : null}
+                                deliveryAddress={
+                                    shippingOption === 'delivery' ? userAddress : null
+                                }
                                 paymentMethod={selectedPayment!}
                                 subtotal={subtotal}
                                 total={total}

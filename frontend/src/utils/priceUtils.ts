@@ -2,11 +2,11 @@ import type { CartItem } from '../types/cart'
 import type { PaymentMethodId } from '../types/paymentMethod'
 
 // Modelo:
-//   - Pago no tarjeta → sum(item.price * qty)
-//   - Pago con tarjeta → sum(item.priceList * qty) * (1 + delta)
+//   - Non-card payment → sum(item.price * qty)
+//   - Card payment → sum(item.priceList * qty) * (1 + delta)
 //
-// El delta puede ser negativo, cero o positivo.
-// NUNCA se acumula: no existe price * 1.20 * (1 + algo).
+// The delta can be negative, zero or positive.
+// NEVER accumulates: there is no price * 1.20 * (1 + something).
 export const calculateSubtotal = (
     cartItems: CartItem[],
     paymentMethod: PaymentMethodId | null,
@@ -18,6 +18,6 @@ export const calculateSubtotal = (
 
     const subtotalList = cartItems.reduce((acc, item) => acc + item.priceList * item.quantity, 0)
 
-    // Aplicamos el delta sobre priceList — único punto donde ocurre este cálculo
+    // We apply the delta over priceList — only place where this calculation occurs
     return Math.round(subtotalList * (1 + installmentDelta))
 }

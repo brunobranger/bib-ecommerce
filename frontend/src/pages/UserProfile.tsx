@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext'
 import { userService } from '../services/userService'
-import { orderService } from '../services/orderService'
+import { orderService, OrderServiceError } from '../services/orderService'
 import type { User, UserAddress } from '../types/user'
 
 type Section = 'personal-info' | 'order-history' | 'addresses'
@@ -18,7 +18,15 @@ interface Order {
     _id: string
     orderNumber: string
     createdAt: string
-    status: 'pending' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled'
+    status:
+        | 'pending'
+        | 'pending_payment'
+        | 'awaiting_transfer'
+        | 'transfer_submitted'
+        | 'confirmed'
+        | 'shipped'
+        | 'delivered'
+        | 'cancelled'
     total: number
     items: OrderItem[]
     paymentMethod: string
@@ -29,7 +37,10 @@ interface Order {
 
 const statusColors: Record<string, string> = {
     pending: 'bg-yellow-100 text-yellow-700',
-    confirmed: 'bg-blue-100 text-blue-700',
+    pending_payment: 'bg-amber-100 text-amber-700',
+    awaiting_transfer: 'bg-yellow-100 text-yellow-700',
+    transfer_submitted: 'bg-blue-100 text-blue-700',
+    confirmed: 'bg-green-100 text-green-700',
     shipped: 'bg-purple-100 text-purple-700',
     delivered: 'bg-green-100 text-green-700',
     cancelled: 'bg-red-100 text-red-700',
@@ -37,6 +48,9 @@ const statusColors: Record<string, string> = {
 
 const statusLabels: Record<string, string> = {
     pending: 'Pendiente',
+    pending_payment: 'Esperando el pago',
+    awaiting_transfer: 'Esperando transferencia',
+    transfer_submitted: 'Transferencia en revisión',
     confirmed: 'Confirmado',
     shipped: 'En camino',
     delivered: 'Entregado',
@@ -175,14 +189,37 @@ const OrderHistory = () => {
     const [orders, setOrders] = useState<Order[]>([])
     const [loading, setLoading] = useState(true)
     const [expandedId, setExpandedId] = useState<string | null>(null)
+    const [resumingOrderNumber, setResumingOrderNumber] = useState<string | null>(null)
+    const [actionError, setActionError] = useState<string | null>(null)
+
+    const loadOrders = async () => {
+        const data = await orderService.getMyOrders()
+        setOrders(data)
+    }
 
     useEffect(() => {
-        orderService
-            .getMyOrders()
-            .then(setOrders)
+        loadOrders()
             .catch(() => setOrders([]))
             .finally(() => setLoading(false))
     }, [])
+
+    const handleContinuePayment = async (orderNumber: string) => {
+        setActionError(null)
+        setResumingOrderNumber(orderNumber)
+        try {
+            const mpData = await orderService.createPaymentOrder(orderNumber)
+            window.location.href = mpData.checkoutUrl
+        } catch (error) {
+            if (error instanceof OrderServiceError && error.status === 409) {
+                setActionError('Esta orden ya no está pendiente de pago. Refrescá la lista para ver su estado actualizado.')
+                await loadOrders().catch(() => {})
+            } else {
+                setActionError(error instanceof Error ? error.message : 'No se pudo continuar el pago.')
+            }
+        } finally {
+            setResumingOrderNumber(null)
+        }
+    }
 
     if (loading) return <p className="text-sm text-gray-400">Cargando órdenes...</p>
 
@@ -195,19 +232,24 @@ const OrderHistory = () => {
 
     return (
         <div className="space-y-4">
+            {actionError && (
+                <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
+                    {actionError}
+                </p>
+            )}
             {orders.map(order => (
                 <div
                     key={order._id}
                     className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden"
                 >
-                    <div className="p-5 flex justify-between items-center">
+                    <div className="p-5 flex justify-between items-center gap-4">
                         <div className="flex-1 space-y-1">
                             <div className="flex items-center gap-3">
                                 <span className="font-bold text-sm">{order.orderNumber}</span>
                                 <span
-                                    className={`text-xs font-semibold px-2 py-0.5 rounded-full ${statusColors[order.status]}`}
+                                    className={`text-xs font-semibold px-2 py-0.5 rounded-full ${statusColors[order.status] ?? 'bg-gray-100 text-gray-700'}`}
                                 >
-                                    {statusLabels[order.status]}
+                                    {statusLabels[order.status] ?? order.status}
                                 </span>
                             </div>
                             <p className="text-xs text-gray-500">
@@ -215,10 +257,19 @@ const OrderHistory = () => {
                                 {order.items.length === 1 ? 'producto' : 'productos'}
                             </p>
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-3 flex-wrap justify-end">
                             <span className="font-bold text-gray-900">
                                 {formatPrice(order.total)}
                             </span>
+                            {order.status === 'pending_payment' && order.paymentMethod === 'mercado_pago' && (
+                                <button
+                                    onClick={() => handleContinuePayment(order.orderNumber)}
+                                    disabled={resumingOrderNumber === order.orderNumber}
+                                    className="text-sm bg-blue-900 hover:bg-blue-800 disabled:bg-blue-900/50 text-white font-semibold px-3 py-2 rounded-lg transition-colors"
+                                >
+                                    {resumingOrderNumber === order.orderNumber ? 'Redirigiendo...' : 'Continuar pago'}
+                                </button>
+                            )}
                             <button
                                 onClick={() =>
                                     setExpandedId(prev => (prev === order._id ? null : order._id))
