@@ -112,8 +112,19 @@ CREATE TABLE IF NOT EXISTS orders (
     mp_checkout_url TEXT,
     mp_idempotency_key TEXT NOT NULL DEFAULT gen_random_uuid()::text,
     status TEXT NOT NULL DEFAULT 'pending' CHECK (
-        status IN ('pending', 'confirmed', 'shipped', 'delivered', 'cancelled')
+        status IN (
+            'pending',
+            'pending_payment',
+            'awaiting_transfer',
+            'transfer_submitted',
+            'confirmed',
+            'shipped',
+            'delivered',
+            'cancelled'
+        )
     ),
+    payment_expires_at TIMESTAMPTZ,
+    cancelled_reason TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -122,6 +133,22 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS mp_order_id TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS mp_checkout_url TEXT;
 ALTER TABLE orders
     ADD COLUMN IF NOT EXISTS mp_idempotency_key TEXT NOT NULL DEFAULT gen_random_uuid()::text;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_expires_at TIMESTAMPTZ;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancelled_reason TEXT;
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
+ALTER TABLE orders
+    ADD CONSTRAINT orders_status_check CHECK (
+        status IN (
+            'pending',
+            'pending_payment',
+            'awaiting_transfer',
+            'transfer_submitted',
+            'confirmed',
+            'shipped',
+            'delivered',
+            'cancelled'
+        )
+    );
 CREATE UNIQUE INDEX IF NOT EXISTS orders_mp_order_id_idx
     ON orders (mp_order_id) WHERE mp_order_id IS NOT NULL;
 
