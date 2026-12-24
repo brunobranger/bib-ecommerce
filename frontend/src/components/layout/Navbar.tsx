@@ -51,10 +51,10 @@ const Navbar = () => {
                                 </div>
                                 <div className="flex flex-col leading-none">
                                     <span className="text-xl font-black tracking-tighter bg-linear-to-r from-white to-zinc-400 bg-clip-text text-transparent">
-                                        ByB
+                                        BiB
                                     </span>
                                     <span className="text-[10px] font-semibold text-zinc-500 tracking-widest uppercase">
-                                        Tech Store
+                                        Hardware Store
                                     </span>
                                 </div>
                             </Link>
@@ -78,10 +78,10 @@ const Navbar = () => {
                             </div>
                             <div className="flex flex-col leading-none">
                                 <span className="text-xl font-black tracking-tighter bg-linear-to-r from-white to-zinc-400 bg-clip-text text-transparent">
-                                    ByB
+                                    BiB
                                 </span>
                                 <span className="text-[10px] font-semibold text-zinc-500 tracking-widest uppercase">
-                                    Tech Store
+                                    Hardware Store
                                 </span>
                             </div>
                         </Link>
